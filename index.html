@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Reativação - RGM Motos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fafaf9; /* Tailwind stone-50 */
+            color: #292524; /* Tailwind stone-800 */
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .accordion-content.expanded {
+            max-height: 500px;
+        }
+        .custom-checkbox:checked + div {
+            text-decoration: line-through;
+            color: #78716c; /* stone-500 */
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-200">
+
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Amber, Emerald, and Red Accents -->
+    <!-- Application Structure Plan: The SPA is structured as a 'Mission Control Dashboard' using a tabbed interface. This design was chosen to allow the Customer Success (CS) manager to linearly prepare for the reactivation call without overwhelming scrolling. It moves from understanding the current state (Overview, Diagnostics) to identifying problems (Bottlenecks), and finally executing the solution (Action Plan). Interactive tabs and accordions keep the interface clean and focused. -->
+    <!-- Visualization & Content Choices: 1. Overview -> Goal: Show sales gap -> Viz: Doughnut Chart (Chart.js) acting as a gauge. Interaction: Hover. Justification: Quickly visualizes progress against the main objective. 2. PPL Diagnostics -> Goal: Compare pillar scores -> Viz: Radar Chart (Chart.js). Interaction: Hover. Justification: Instantly shows imbalances in the business structure. 3. Bottlenecks -> Goal: Detail issues -> Viz: Interactive Accordion. Interaction: Click to expand. Justification: Hides text walls until needed. 4. Action Plan -> Goal: Task execution -> Viz: Interactive Checklist. Interaction: Click to cross out. Justification: Creates a sense of progress during call prep. Library: Chart.js (Canvas). Confirming NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <header class="bg-white rounded-xl shadow-sm border border-stone-200 p-6 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-stone-900 flex items-center gap-3">
+                    <span class="text-4xl">🏍️</span> RGM Motos
+                </h1>
+                <p class="text-stone-500 mt-1">Proprietários: Robert Gledson e Valéria Menoncello | Equipe: Fábio</p>
+            </div>
+            <div class="flex flex-col items-end">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800 border border-red-200">
+                    <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+                    Status: Em Risco / Desengajado
+                </span>
+                <p class="text-xs text-stone-400 mt-2">Fechamento: 22/01/2026 | Ticket: R$ 18.964</p>
+            </div>
+        </header>
+
+        <nav class="flex overflow-x-auto border-b border-stone-200 mb-8 hide-scrollbar">
+            <button onclick="switchTab('visao-geral')" id="btn-visao-geral" class="whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm text-amber-600 border-amber-600 focus:outline-none transition-colors">
+                1. Visão Geral
+            </button>
+            <button onclick="switchTab('diagnostico')" id="btn-diagnostico" class="whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm text-stone-500 border-transparent hover:text-stone-700 hover:border-stone-300 focus:outline-none transition-colors">
+                2. Diagnóstico P.P.L.
+            </button>
+            <button onclick="switchTab('gargalos')" id="btn-gargalos" class="whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm text-stone-500 border-transparent hover:text-stone-700 hover:border-stone-300 focus:outline-none transition-colors">
+                3. Alertas Críticos
+            </button>
+            <button onclick="switchTab('plano-acao')" id="btn-plano-acao" class="whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm text-stone-500 border-transparent hover:text-stone-700 hover:border-stone-300 focus:outline-none transition-colors">
+                4. Plano de Ação
+            </button>
+        </nav>
+
+        <main>
+            <section id="visao-geral" class="tab-content active">
+                <div class="mb-6 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r text-stone-700">
+                    <p><strong>Contexto da Seção:</strong> Esta área resume os indicadores vitais da operação da RGM Motos no momento de entrada. Ela contrasta a realidade atual de vendas com o objetivo principal traçado no fechamento do contrato, ajudando a visualizar a distância até a meta.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 flex flex-col justify-center">
+                        <h2 class="text-xl font-bold mb-6 text-stone-800 border-b pb-2">Números da Operação</h2>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-stone-50 p-4 rounded-lg border border-stone-100">
+                                <p class="text-sm text-stone-500 font-medium">Estoque Inicial</p>
+                                <p class="text-3xl font-bold text-stone-800">~27 <span class="text-sm font-normal text-stone-500">motos</span></p>
+                                <p class="text-xs text-stone-400 mt-1">50% consignado</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-lg border border-stone-100">
+                                <p class="text-sm text-stone-500 font-medium">Vendas Atuais (Média)</p>
+                                <p class="text-3xl font-bold text-stone-800">5 <span class="text-sm font-normal text-stone-500">/mês</span></p>
+                                <p class="text-xs text-stone-400 mt-1">Base: 4 a 6 motos</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+                            <h3 class="font-bold text-red-800 mb-2 flex items-center gap-2"><span>🎯</span> Maior Desafio</h3>
+                            <p class="text-red-700 text-sm">Giro de estoque lento e grave vazamento de leads (esfriam antes do atendimento comercial).</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                        <h2 class="text-xl font-bold mb-4 text-stone-800 text-center">Progresso para a Meta</h2>
+                        <div class="chart-container">
+                            <canvas id="salesGoalChart"></canvas>
+                        </div>
+                        <p class="text-center text-sm font-medium text-stone-500 mt-4">Meta Principal: 20 motos/mês</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="diagnostico" class="tab-content">
+                <div class="mb-6 bg-stone-100 border-l-4 border-stone-400 p-4 rounded-r text-stone-700">
+                    <p><strong>Contexto da Seção:</strong> Aqui exploramos as notas do Plano de Prioridade da Loja (P.P.L.). O gráfico de radar evidencia o desequilíbrio estrutural do negócio, mostrando claramente onde a equipe é forte (Operacional) e onde está o gargalo crítico que impede o crescimento (Marketing).</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                        <h2 class="text-xl font-bold mb-4 text-stone-800 text-center">Radar de Maturidade (P.P.L.)</h2>
+                        <div class="chart-container">
+                            <canvas id="pplRadarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-4">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-l-8 border-red-500">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-bold text-lg">Marketing</h3>
+                                <span class="bg-red-100 text-red-800 font-bold px-3 py-1 rounded-full">3,4</span>
+                            </div>
+                            <p class="text-sm text-stone-600">Ponto mais crítico. Sem funil estruturado, sem ações sazonais. Instagram estava desestruturado e demanda atenção urgente.</p>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-l-8 border-amber-400">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-bold text-lg">Comercial</h3>
+                                <span class="bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full">6,6</span>
+                            </div>
+                            <p class="text-sm text-stone-600">Robert é excelente no atendimento presencial (nota 10), mas a etapa de pré-venda (online) é o grande gargalo da operação.</p>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-l-8 border-emerald-500">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-bold text-lg">Operacional</h3>
+                                <span class="bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full">8,0</span>
+                            </div>
+                            <p class="text-sm text-stone-600">Boa rotina de reposição, porém existem atrasos identificados com mecânicos na fase de preparação dos veículos.</p>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-l-8 border-emerald-400">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-bold text-lg">Admin / Financeiro</h3>
+                                <span class="bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full">7,75</span>
+                            </div>
+                            <p class="text-sm text-stone-600">Boa taxa de aprovação de crédito, o que facilita fechamentos. Necessita maior acompanhamento na área de tributação.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gargalos" class="tab-content">
+                <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r text-stone-700">
+                    <p><strong>Contexto da Seção:</strong> Esta seção detalha os motivos exatos pelos quais o projeto parou. O formato expansível permite focar em um problema por vez. Compreender estes 4 pontos é crucial antes de entrar na call de reativação.</p>
+                </div>
+
+                <h2 class="text-2xl font-bold mb-6 text-stone-800 flex items-center gap-2"><span>🚨</span> Os 4 Gargalos Críticos</h2>
+
+                <div class="space-y-4">
+                    <div class="bg-white border border-stone-200 rounded-lg overflow-hidden">
+                        <button onclick="toggleAccordion('acc-1')" class="w-full px-6 py-4 text-left font-bold text-stone-800 bg-stone-50 hover:bg-stone-100 focus:outline-none flex justify-between items-center">
+                            <span>1. Vazamento de Leads (Pré-venda travada)</span>
+                            <span id="icon-acc-1" class="text-stone-400 transition-transform duration-300">▼</span>
+                        </button>
+                        <div id="acc-1" class="accordion-content bg-white">
+                            <div class="p-6 text-stone-600 border-t border-stone-100">
+                                <p>O tráfego pago gerou leads, mas Robert foca no operacional e perde o <em>timing</em> de resposta. Valéria iria assumir o WhatsApp, mas a ferramenta <strong>Carchat deu erro</strong> (reportado em 26/02). Sem a ferramenta rodando, a pré-venda paralisa completamente.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-stone-200 rounded-lg overflow-hidden">
+                        <button onclick="toggleAccordion('acc-2')" class="w-full px-6 py-4 text-left font-bold text-stone-800 bg-stone-50 hover:bg-stone-100 focus:outline-none flex justify-between items-center">
+                            <span>2. Fuga de Reuniões (No-Show)</span>
+                            <span id="icon-acc-2" class="text-stone-400 transition-transform duration-300">▼</span>
+                        </button>
+                        <div id="acc-2" class="accordion-content bg-white">
+                            <div class="p-6 text-stone-600 border-t border-stone-100">
+                                <p>Valéria faltou à reunião crucial do <strong>Método M.A.P.A</strong> (09/03). Esta reunião era vital para ela aprender a converter os leads que Robert estava perdendo. A ausência quebrou a cadência de capacitação.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-stone-200 rounded-lg overflow-hidden">
+                        <button onclick="toggleAccordion('acc-3')" class="w-full px-6 py-4 text-left font-bold text-stone-800 bg-stone-50 hover:bg-stone-100 focus:outline-none flex justify-between items-center">
+                            <span>3. Fábio (Tráfego) Desmotivado</span>
+                            <span id="icon-acc-3" class="text-stone-400 transition-transform duration-300">▼</span>
+                        </button>
+                        <div id="acc-3" class="accordion-content bg-white">
+                            <div class="p-6 text-stone-600 border-t border-stone-100">
+                                <p>Fábio demonstrou desinteresse por ganhar apenas por venda concluída. Foi sugerido em reunião anterior um bônus fixo/semi-fixo para ele focar na geração de leads. Não temos registro se essa mudança de incentivo foi aplicada pela loja.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-stone-200 rounded-lg overflow-hidden">
+                        <button onclick="toggleAccordion('acc-4')" class="w-full px-6 py-4 text-left font-bold text-stone-800 bg-stone-50 hover:bg-stone-100 focus:outline-none flex justify-between items-center">
+                            <span>4. Ação Paralisada no Instagram</span>
+                            <span id="icon-acc-4" class="text-stone-400 transition-transform duration-300">▼</span>
+                        </button>
+                        <div id="acc-4" class="accordion-content bg-white">
+                            <div class="p-6 text-stone-600 border-t border-stone-100">
+                                <p>No dia 03/03, Valéria pausou as ações externas para "focar na reestruturação do perfil". É preciso destravar essa pausa urgente e voltar à execução diária (gravação de vídeos focados e Lives aos sábados).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="plano-acao" class="tab-content">
+                <div class="mb-6 bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r text-stone-700">
+                    <p><strong>Contexto da Seção:</strong> O guia prático para a call. Contém o script de abertura para gerar impacto, um checklist interativo para usar durante a reunião com o cliente, e as delegações claras do que cada membro da RGM precisa fazer imediatamente após desligar.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <div class="lg:col-span-1 flex flex-col gap-6">
+                        <div class="bg-stone-800 text-stone-100 p-6 rounded-xl shadow-md">
+                            <h3 class="text-amber-400 font-bold mb-3 uppercase tracking-wider text-sm flex items-center gap-2"><span>💬</span> Etapa 1: Script de Abertura</h3>
+                            <p class="italic text-sm leading-relaxed text-stone-300">"Robert, Valéria, pedi essa reunião porque fizemos um raio-x da operação de vocês. Começamos com uma meta clara de pular de 5 para 20 motos por mês. O Robert é nota 10 no salão, nós temos o tráfego rodando, mas notei que a engrenagem travou nas últimas semanas. Estamos deixando dinheiro na mesa porque o lead chega e esfria, e tivemos o imprevisto com o Carchat. Quero focar hoje em destravar isso para o mês que vem ser o melhor mês do ano para vocês."</p>
+                        </div>
+
+                        <div class="bg-amber-100 border border-amber-200 p-6 rounded-xl shadow-sm">
+                            <h3 class="text-amber-900 font-bold mb-3 uppercase tracking-wider text-sm flex items-center gap-2"><span>📌</span> Etapa 4: Próximo Passo CS</h3>
+                            <ul class="text-sm text-amber-800 space-y-2 list-disc pl-4">
+                                <li>Ao final da call, envie o resumo no WhatsApp do grupo.</li>
+                                <li>Defina uma <strong>micro-meta</strong> para os próximos 7 dias.</li>
+                                <li>Marque o próximo <em>touchpoint</em> (acompanhamento) na agenda antes de desligar.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 flex flex-col gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                            <h3 class="text-xl font-bold mb-4 text-stone-800 flex items-center gap-2"><span>📋</span> Etapa 2: Checklist de Resolução (Durante a Call)</h3>
+                            <div class="space-y-3">
+                                <label class="flex items-start gap-3 p-3 hover:bg-stone-50 rounded cursor-pointer transition-colors border border-transparent hover:border-stone-100">
+                                    <input type="checkbox" class="custom-checkbox mt-1 w-5 h-5 accent-emerald-600 rounded cursor-pointer">
+                                    <div class="text-stone-700">
+                                        <span class="font-bold text-stone-900">1. Status do Carchat:</span> "Valéria, o Carchat foi resolvido? O WhatsApp já está no celular exclusivo de pré-vendas?" <span class="text-sm text-stone-500 block mt-1">(Se não, resolver na hora ou agendar suporte).</span>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-3 hover:bg-stone-50 rounded cursor-pointer transition-colors border border-transparent hover:border-stone-100">
+                                    <input type="checkbox" class="custom-checkbox mt-1 w-5 h-5 accent-emerald-600 rounded cursor-pointer">
+                                    <div class="text-stone-700">
+                                        <span class="font-bold text-stone-900">2. Repescagem M.A.P.A.:</span> Reagendar IMEDIATAMENTE a reunião que Valéria faltou dia 09/03. Sem isso, ela não qualifica leads.
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-3 hover:bg-stone-50 rounded cursor-pointer transition-colors border border-transparent hover:border-stone-100">
+                                    <input type="checkbox" class="custom-checkbox mt-1 w-5 h-5 accent-emerald-600 rounded cursor-pointer">
+                                    <div class="text-stone-700">
+                                        <span class="font-bold text-stone-900">3. A Situação do Fábio:</span> "Robert, conversaram com o Fábio sobre a bonificação por leads para mantê-lo engajado?"
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-3 hover:bg-stone-50 rounded cursor-pointer transition-colors border border-transparent hover:border-stone-100">
+                                    <input type="checkbox" class="custom-checkbox mt-1 w-5 h-5 accent-emerald-600 rounded cursor-pointer">
+                                    <div class="text-stone-700">
+                                        <span class="font-bold text-stone-900">4. Fim da 'Pausa' no Instagram:</span> "Valéria, perfil arrumado? Ótimo. Vamos colocar gente pra dentro. Como está o cronograma de vídeos? Qual sábado é a 1ª Live?"
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                            <h3 class="text-xl font-bold mb-4 text-stone-800 flex items-center gap-2"><span>⚙️</span> Etapa 3: Ações Práticas Pós-Reunião (Delegação)</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                                    <h4 class="font-bold text-amber-700 mb-2 border-b border-amber-200 pb-1">Valéria (Comercial)</h4>
+                                    <p class="text-sm text-stone-600">Assumir 100% do primeiro contato com leads via WhatsApp em até 10 min. Aplicar script de curiosidade para trazer à loja.</p>
+                                </div>
+                                <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                                    <h4 class="font-bold text-blue-700 mb-2 border-b border-blue-200 pb-1">Fábio (Marketing)</h4>
+                                    <p class="text-sm text-stone-600">Subir campanhas de engajamento diluídas (R$ 10/dia) e "Compradores Envolvidos", exigindo valor mínimo de entrada.</p>
+                                </div>
+                                <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                                    <h4 class="font-bold text-emerald-700 mb-2 border-b border-emerald-200 pb-1">Robert (Autoridade)</h4>
+                                    <p class="text-sm text-stone-600">Gravar 3 vídeos/semana (prova social, chamada específica, dica de valor) e realizar a Live aos Sábados 10h.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // State Management
+        const appState = {
+            currentTab: 'visao-geral',
+            chartsRendered: false
+        };
+
+        // Data Storage
+        const dataStore = {
+            sales: {
+                current: 5,
+                goal: 20
+            },
+            ppl: {
+                labels: ['Marketing', 'Comercial', 'Operacional', 'Adm/Fin'],
+                scores: [3.4, 6.6, 8.0, 7.75]
+            }
+        };
+
+        // Functional Navigation (Tab Switching)
+        function switchTab(tabId) {
+            // Update State
+            appState.currentTab = tabId;
+
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Reset all button styles
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('text-amber-600', 'border-amber-600');
+                btn.classList.add('text-stone-500', 'border-transparent');
+            });
+
+            // Show selected tab
+            document.getElementById(tabId).classList.add('active');
+            
+            // Highlight selected button
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('text-stone-500', 'border-transparent');
+            activeBtn.classList.add('text-amber-600', 'border-amber-600');
+
+            // Render charts if navigating to Diagnostic tab for the first time
+            // Or render immediately since both are on tabs that might be hidden initially
+            // Chart.js handles hidden canvas gracefully now, but good practice to ensure they render.
+            if (!appState.chartsRendered) {
+                initCharts();
+                appState.chartsRendered = true;
+            }
+        }
+
+        // Accordion Interaction
+        function toggleAccordion(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            if (content.classList.contains('expanded')) {
+                content.classList.remove('expanded');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                // Optional: Close others
+                // document.querySelectorAll('.accordion-content').forEach(el => {
+                //     el.classList.remove('expanded');
+                //     document.getElementById(`icon-${el.id}`).style.transform = 'rotate(0deg)';
+                // });
+                
+                content.classList.add('expanded');
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // Chart Initialization
+        function initCharts() {
+            // Chart 1: Sales Goal (Doughnut)
+            const ctxSales = document.getElementById('salesGoalChart').getContext('2d');
+            const remaining = dataStore.sales.goal - dataStore.sales.current;
+            
+            new Chart(ctxSales, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Vendas Atuais', 'Faltam p/ Meta'],
+                    datasets: [{
+                        data: [dataStore.sales.current, remaining > 0 ? remaining : 0],
+                        backgroundColor: [
+                            '#10b981', // emerald-500
+                            '#e7e5e4'  // stone-200
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#57534e',
+                                font: { family: "'Segoe UI', sans-serif" }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw} motos`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'textCenter',
+                    beforeDraw: function(chart) {
+                        var width = chart.width,
+                            height = chart.height,
+                            ctx = chart.ctx;
+
+                        ctx.restore();
+                        var fontSize = (height / 114).toFixed(2);
+                        ctx.font = "bold " + fontSize + "em sans-serif";
+                        ctx.textBaseline = "middle";
+                        ctx.fillStyle = "#292524";
+
+                        var text = dataStore.sales.current + " / " + dataStore.sales.goal,
+                            textX = Math.round((width - ctx.measureText(text).width) / 2),
+                            textY = height / 2.2;
+
+                        ctx.fillText(text, textX, textY);
+                        ctx.save();
+                    }
+                }]
+            });
+
+            // Chart 2: PPL Radar
+            const ctxRadar = document.getElementById('pplRadarChart').getContext('2d');
+            new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: dataStore.ppl.labels,
+                    datasets: [{
+                        label: 'Nota Atual',
+                        data: dataStore.ppl.scores,
+                        backgroundColor: 'rgba(217, 119, 6, 0.2)', // amber-600 with opacity
+                        borderColor: '#d97706', // amber-600
+                        pointBackgroundColor: '#d97706',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#d97706',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e7e5e4' },
+                            grid: { color: '#e7e5e4' },
+                            pointLabels: {
+                                color: '#57534e',
+                                font: { size: 12, family: "'Segoe UI', sans-serif", weight: 'bold' }
+                            },
+                            ticks: {
+                                min: 0,
+                                max: 10,
+                                stepSize: 2,
+                                display: false // hide numbers on the web
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Nota: ${context.raw}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            appState.chartsRendered = true;
+        });
+    </script>
+</body>
+</html>
